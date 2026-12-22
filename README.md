@@ -201,4 +201,4 @@ Upwork/Fiverr/LinkedIn, use cloud LLMs, or provide a web UI.
 
 ## License
 
-The section declares that the project is governed by the MIT license. It provides a link to the LICENSE file for complete legal terms.
+MIT. See [LICENSE](LICENSE).
