@@ -2,7 +2,7 @@ import feedparser
 import httpx
 
 from ..models import Listing
-from .base import require_success, source_id
+from .base import source_id
 
 WWR_RSS_URL = "https://weworkremotely.com/remote-jobs.rss"
 
@@ -12,7 +12,7 @@ class WeWorkRemotelySource:
 
     async def fetch(self, client: httpx.AsyncClient) -> list[Listing]:
         response = await client.get(WWR_RSS_URL)
-        require_success(response)
+        response.raise_for_status()
         feed = feedparser.parse(response.content)
         listings = []
         for entry in feed.entries:

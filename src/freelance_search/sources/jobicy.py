@@ -1,7 +1,7 @@
 import httpx
 
 from ..models import Listing
-from .base import require_success, source_id
+from .base import source_id
 
 JOBICY_URL = "https://jobicy.com/api/v2/remote-jobs"
 
@@ -11,7 +11,7 @@ class JobicySource:
 
     async def fetch(self, client: httpx.AsyncClient) -> list[Listing]:
         response = await client.get(JOBICY_URL)
-        require_success(response)
+        response.raise_for_status()
         payload = response.json()
         listings = []
         for job in payload.get("jobs", []):

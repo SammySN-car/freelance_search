@@ -1,7 +1,7 @@
 import httpx
 
 from ..models import Listing
-from .base import require_success, source_id
+from .base import source_id
 
 SERPAPI_URL = "https://serpapi.com/search.json"
 
@@ -21,7 +21,7 @@ class SerpApiSource:
             if self.location:
                 params["location"] = self.location
             response = await client.get(SERPAPI_URL, params=params)
-            require_success(response)
+            response.raise_for_status()
             payload = response.json()
             for job in payload.get("jobs_results", []):
                 # source_link is the origin posting and stays valid;

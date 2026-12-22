@@ -1,7 +1,7 @@
 import httpx
 
 from ..models import Listing
-from .base import require_success, source_id
+from .base import source_id
 
 ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
 
@@ -11,7 +11,7 @@ class ArbeitnowSource:
 
     async def fetch(self, client: httpx.AsyncClient) -> list[Listing]:
         response = await client.get(ARBEITNOW_URL)
-        require_success(response)
+        response.raise_for_status()
         listings = []
         for job in response.json().get("data", []):
             url = job.get("url")

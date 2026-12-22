@@ -1,7 +1,7 @@
 import httpx
 
 from ..models import Listing
-from .base import require_success, source_id
+from .base import source_id
 
 REMOTEOK_URL = "https://remoteok.com/api"
 
@@ -11,7 +11,7 @@ class RemoteOKSource:
 
     async def fetch(self, client: httpx.AsyncClient) -> list[Listing]:
         response = await client.get(REMOTEOK_URL)
-        require_success(response)
+        response.raise_for_status()
         listings = []
         for job in response.json():
             if not isinstance(job, dict) or not job.get("url"):
