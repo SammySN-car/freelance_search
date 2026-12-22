@@ -1,4 +1,3 @@
-from collections.abc import Awaitable, Callable
 from typing import Protocol
 
 import httpx
@@ -17,14 +16,14 @@ def source_id(source: str, value: str) -> str:
     return f"{source}:{value}"
 
 
-def request_json(
-    client: httpx.AsyncClient, url: str, **params: str
-) -> Awaitable[httpx.Response]:
-    return client.get(url, params=params)
+def text(value: object, default: str = "") -> str:
+    """Return a stripped string field, or default when the feed sends null/blank."""
+    if value is None:
+        return default
+    cleaned = str(value).strip()
+    return cleaned or default
 
 
-def require_success(response: httpx.Response) -> None:
-    response.raise_for_status()
-
-
-Fetcher = Callable[[httpx.AsyncClient], Awaitable[list[Listing]]]
+def optional_text(value: object) -> str | None:
+    """Like text(), but None for missing, blank or zero values (e.g. salary 0)."""
+    return text(value) or None if value else None

@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 import respx
@@ -77,3 +79,22 @@ async def test_embedding_http_failure_is_explicit():
     assert "1" in result.errors
     with pytest.raises(ValueError):
         cosine_similarity([0.0], [0.0])
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_embedder_re_embeds_profile_when_it_changes():
+    def reply(request: httpx.Request) -> httpx.Response:
+        values = json.loads(request.content)["input"]
+        if values == ["new profile"]:
+            return httpx.Response(200, json={"embeddings": [[0.0, 1.0]]})
+        return httpx.Response(200, json={"embeddings": [[1.0, 0.0] for _ in values]})
+
+    respx.post(f"http://ollama.test{EMBED_PATH}").mock(side_effect=reply)
+    embedder = OllamaEmbedder("http://ollama.test", "embed")
+
+    first = await embedder.embed_listings([job("1")], "old profile")
+    assert embedder.similarities(first.embeddings) == {"1": pytest.approx(1.0)}
+
+    second = await embedder.embed_listings([job("2")], "new profile")
+    assert embedder.similarities(second.embeddings) == {"2": pytest.approx(0.0)}

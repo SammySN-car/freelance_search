@@ -90,8 +90,6 @@ class OllamaScorer:
             except json.JSONDecodeError as exc:
                 raise ScoringError(f"{listing.listing_id}: response was not valid JSON") from exc
             return _validate_score(parsed_result, listing.listing_id)
-        except ScoringError:
-            raise
         except httpx.TimeoutException as exc:
             raise ScoringError(f"{listing.listing_id}: Ollama request timed out") from exc
         except (httpx.HTTPError, ValueError) as exc:
@@ -100,8 +98,7 @@ class OllamaScorer:
     async def score_many(self, listings: list[Listing], profile: str) -> ScoreBatchResult:
         scores: dict[str, ScoreResult] = {}
         errors: dict[str, str] = {}
-        timeout = self.timeout
-        async with httpx.AsyncClient(timeout=timeout) as client:
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
             for listing in listings:
                 try:
                     scores[listing.listing_id] = await self.score_listing(client, listing, profile)

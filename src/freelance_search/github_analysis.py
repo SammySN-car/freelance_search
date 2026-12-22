@@ -240,7 +240,12 @@ async def judge_code(
         response.raise_for_status()
     except httpx.HTTPError as exc:
         raise GithubError(f"local judge unreachable: {exc}") from exc
-    payload = response.json()
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise GithubError("local judge returned a non-JSON response") from exc
+    if not isinstance(payload, dict):
+        raise GithubError("local judge returned an unexpected payload")
     return parse_verdict(str(payload.get("response", "")))
 
 

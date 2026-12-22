@@ -1,3 +1,4 @@
+import logging
 import re
 from collections.abc import Iterable, Sequence
 from datetime import date, datetime
@@ -8,6 +9,8 @@ import httpx
 
 from .db import Database
 from .models import EmbeddingBatchResult, Listing, ScoreBatchResult, ScoreResult
+
+LOGGER = logging.getLogger(__name__)
 
 EMBED_DESCRIPTION_LIMIT = 3900
 EMBED_TOTAL_BUDGET = 5600
@@ -253,7 +256,8 @@ async def run_pipeline(
                 listings = await source.fetch(request_client)
                 source_stats[source.name] = {"fetched": len(listings), "failed": 0}
                 fetched.extend(listings)
-            except (httpx.HTTPError, TimeoutError, OSError, ValueError, RuntimeError) as exc:
+            except Exception as exc:  # one broken feed must not sink the whole run
+                LOGGER.warning("Source %s failed", source.name, exc_info=True)
                 source_stats[source.name] = {"fetched": 0, "failed": 1}
                 detail = str(exc).strip() or "no detail"
                 source_errors[source.name] = f"{type(exc).__name__}: {detail}"

@@ -63,7 +63,7 @@ def test_usable_repos_drop_forks_and_empty():
         make_repo("keep"),
         make_repo("forked", fork=True),
         make_repo("empty", size=0),
-        make_repo(""), 
+        make_repo(""),
     ]
 
     kept = usable_repos(repos)
@@ -248,3 +248,25 @@ def test_github_verdict_freshness_comparator(tmp_path):
     assert service._github_is_fresh(fresh) is True
     assert service._github_is_fresh(stale) is False
     assert service._github_is_fresh(broken) is False
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_analyzer_retries_then_reports_non_json_judge_reply_as_github_error():
+    tarball = make_tarball({"main.py": "x = 1\n"})
+    respx.get(f"{API_ROOT}/users/octocat/repos").mock(
+        return_value=httpx.Response(200, json=[make_repo("demo")])
+    )
+    respx.get(f"{CODELOAD_ROOT}/octocat/demo/tar.gz/main").mock(
+        return_value=httpx.Response(200, content=tarball)
+    )
+    judge = respx.post("http://ollama.test/api/generate").mock(
+        return_value=httpx.Response(200, text="<html>proxy error</html>")
+    )
+
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(GithubError, match="non-JSON"):
+            await GithubAnalyzer(
+                "https://github.com/octocat", "http://ollama.test", "gemma3:4b"
+            ).analyze(client)
+
+    assert judge.call_count == 2

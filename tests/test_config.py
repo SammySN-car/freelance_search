@@ -137,3 +137,12 @@ def test_settings_loads_example_dotenv_queries(tmp_path):
     assert settings.experience_level == "beginner"
     assert settings.github_url == ""
     assert settings.github_refresh_days == 2
+
+@pytest.mark.parametrize("zone", ["Mars/Olympus", "not a zone", ""])
+def test_settings_reject_unknown_digest_timezone(zone):
+    with pytest.raises(ValidationError, match="digest_timezone"):
+        make_settings(digest_timezone=zone)
+
+
+def test_settings_accept_iana_digest_timezone():
+    assert make_settings(digest_timezone="Europe/Berlin").digest_timezone == "Europe/Berlin"
