@@ -63,7 +63,7 @@ def test_usable_repos_drop_forks_and_empty():
         make_repo("keep"),
         make_repo("forked", fork=True),
         make_repo("empty", size=0),
-        make_repo(""), 
+        make_repo(""),
     ]
 
     kept = usable_repos(repos)

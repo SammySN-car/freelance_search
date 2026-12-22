@@ -44,7 +44,7 @@ target-version = "py311"
 src = ["src"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "W", "I", "UP", "B"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

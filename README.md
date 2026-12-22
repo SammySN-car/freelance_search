@@ -75,7 +75,7 @@ Keep `.env` private. It is ignored by Git and must never be committed.
 |---|---|---|
 | `/refresh` | Owner only | Runs the pipeline immediately, posts the digest to the configured channel, and returns a short confirmation; empty results are still acknowledged. |
 | `/status` | Owner only | Shows the latest run, counts, source failures, SerpApi query usage, Ollama health, and scheduler state. |
-| Scheduled daily digest | Automatic | Runs at `DIGEST_TIME` in `DIGEST_TIMEZONE`; posts nothing when there are no new matching jobs. |
+| Scheduled daily digest | Automatic | Runs at `DIGEST_TIME` in `DIGEST_TIMEZONE` (an IANA name such as `Asia/Kolkata`, checked at startup); posts nothing when there are no new matching jobs. |
 
 Only one manual or scheduled pipeline can run at a time. A second invocation
 receives `Run already in progress.`.
@@ -155,15 +155,20 @@ default suite:
 pytest -m live
 ```
 
-GitHub Actions runs Ruff and the hermetic pytest suite on every push. No cloud
-LLM calls are used by the application or CI.
+GitHub Actions runs Ruff and the hermetic pytest suite on every push and pull
+request. CI needs no secrets and never calls SerpApi, the job boards, GitHub or
+Ollama; the `live` test is excluded there too. No cloud LLM calls are used by
+the application or CI.
 
 ## SerpApi quota
 
 The SerpApi free tier provides 250 searches per month. The default
 configuration uses five queries per daily run (configurable between three and
 eight): 5 × 30 = 150 searches, keeping the service within the monthly
-allowance. Failed searches are not counted by SerpApi.
+allowance. Failed searches are not counted by SerpApi. If one query fails (for
+example a 429), the results of the other queries are still used; the source is
+reported as failed only when every query failed. Error messages never include
+the API key.
 
 ## Windows Task Scheduler
 
