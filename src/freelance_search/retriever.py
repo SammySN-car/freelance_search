@@ -65,8 +65,6 @@ class OllamaEmbedder:
             ):
                 raise EmbeddingError("Ollama returned an invalid embeddings payload")
             return [[float(value) for value in vector] for vector in embeddings]
-        except EmbeddingError:
-            raise
         except httpx.TimeoutException as exc:
             raise EmbeddingError("Ollama embedding request timed out") from exc
         except (httpx.HTTPError, ValueError, TypeError) as exc:
