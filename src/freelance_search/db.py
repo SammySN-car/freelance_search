@@ -74,10 +74,10 @@ class Database:
     def initialize(self) -> None:
         with self.connect() as connection:
             connection.executescript(SCHEMA)
-            columns = {
+            run_columns = {
                 row["name"] for row in connection.execute("PRAGMA table_info(runs)")
             }
-            migrations = {
+            run_migrations = {
                 "deduped_count": (
                     "ALTER TABLE runs ADD COLUMN deduped_count INTEGER NOT NULL DEFAULT 0"
                 ),
@@ -87,9 +87,18 @@ class Database:
                 "scoring_errors": (
                     "ALTER TABLE runs ADD COLUMN scoring_errors TEXT NOT NULL DEFAULT '{}'"
                 ),
+                "embedding_errors": (
+                    "ALTER TABLE runs ADD COLUMN embedding_errors TEXT NOT NULL DEFAULT '{}'"
+                ),
+                "embedded_count": (
+                    "ALTER TABLE runs ADD COLUMN embedded_count INTEGER NOT NULL DEFAULT 0"
+                ),
+                "judged_count": (
+                    "ALTER TABLE runs ADD COLUMN judged_count INTEGER NOT NULL DEFAULT 0"
+                ),
             }
-            for column, statement in migrations.items():
-                if column not in columns:
+            for column, statement in run_migrations.items():
+                if column not in run_columns:
                     connection.execute(statement)
             listing_columns = {
                 row["name"] for row in connection.execute("PRAGMA table_info(listings)")
@@ -103,21 +112,6 @@ class Database:
             }
             for column, statement in listing_migrations.items():
                 if column not in listing_columns:
-                    connection.execute(statement)
-            run_columns = {row["name"] for row in connection.execute("PRAGMA table_info(runs)")}
-            run_migrations = {
-                "embedding_errors": (
-                    "ALTER TABLE runs ADD COLUMN embedding_errors TEXT NOT NULL DEFAULT '{}'"
-                ),
-                "embedded_count": (
-                    "ALTER TABLE runs ADD COLUMN embedded_count INTEGER NOT NULL DEFAULT 0"
-                ),
-                "judged_count": (
-                    "ALTER TABLE runs ADD COLUMN judged_count INTEGER NOT NULL DEFAULT 0"
-                ),
-            }
-            for column, statement in run_migrations.items():
-                if column not in run_columns:
                     connection.execute(statement)
 
     def save_listings(self, listings: Iterable[Listing]) -> int:
