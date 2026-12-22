@@ -235,3 +235,36 @@ async def test_sources_tolerate_null_fields():
     ]
     assert serp[0].title == "Untitled job"
     assert serp[0].pay is None
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_serpapi_keeps_results_when_one_query_fails():
+    def reply(request: httpx.Request) -> httpx.Response:
+        query = request.url.params["q"]
+        if query == "two":
+            return httpx.Response(429, json={"error": "rate limited"})
+        return httpx.Response(
+            200, json={"jobs_results": [{"job_id": query, "source_link": f"https://s/{query}"}]}
+        )
+
+    respx.get(SERPAPI_URL).mock(side_effect=reply)
+
+    async with httpx.AsyncClient() as client:
+        listings = await SerpApiSource("secret-key", ["one", "two", "three"]).fetch(client)
+
+    assert [job.listing_id for job in listings] == ["serpapi:one", "serpapi:three"]
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_serpapi_fails_without_leaking_key_when_every_query_fails():
+    respx.get(SERPAPI_URL).mock(return_value=httpx.Response(401))
+
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(RuntimeError) as caught:
+            await SerpApiSource("secret-key", ["one", "two"]).fetch(client)
+
+    assert "all SerpApi queries failed" in str(caught.value)
+    assert "secret-key" not in str(caught.value)
+    assert caught.value.__cause__ is None
