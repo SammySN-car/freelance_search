@@ -491,3 +491,27 @@ async def test_bot_service_passes_composed_profile_and_digest_size(database):
     assert "Candidate location: India" in captured["profile"]
     assert "Candidate experience level: beginner" in captured["profile"]
     assert captured["digest_size"] == 12
+
+@pytest.mark.asyncio
+async def test_status_defers_before_slow_health_check(database):
+    bot = create_bot(make_settings(), database)
+    order = []
+
+    class Interaction:
+        user = type("User", (), {"id": 123})()
+        response = AsyncMock()
+        followup = AsyncMock()
+
+    Interaction.response.defer.side_effect = lambda **_: order.append("defer")
+
+    async def health_check():
+        order.append("health")
+        bot.service.scorer.last_health = OllamaHealth(True, True)
+        return bot.service.scorer.last_health
+
+    bot.service.scorer.health_check = health_check
+    await bot.tree.get_command("status").callback(Interaction())
+
+    assert order == ["defer", "health"]
+    Interaction.response.send_message.assert_not_awaited()
+    assert "Ollama: reachable=True" in Interaction.followup.send.await_args.args[0]

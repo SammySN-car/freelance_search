@@ -306,8 +306,11 @@ def create_bot(settings: Settings, database: Database | None = None) -> commands
         if not owner_only(interaction):
             await interaction.response.send_message("Owner only.", ephemeral=True)
             return
+        # Discord drops interactions not answered within 3 s; the Ollama health check
+        # can take up to OLLAMA_TIMEOUT_SECONDS, so acknowledge first.
+        await interaction.response.defer(ephemeral=True)
         await service.scorer.health_check()
-        await interaction.response.send_message(
+        await interaction.followup.send(
             service.status_message("running" if scheduled_run.is_running() else "stopped"),
             ephemeral=True,
         )
