@@ -39,6 +39,9 @@ class OllamaEmbedder:
         self.model = model
         self.timeout = httpx.Timeout(timeout_seconds)
         self.batch_size = batch_size
+        # Keyed by the profile text: the composed profile changes when the GitHub
+        # verdict or settings change, and a stale vector would rank against it.
+        self._profile_text: str | None = None
         self._profile_vector: list[float] | None = None
 
     async def _embed(self, client: httpx.AsyncClient, inputs: list[str]) -> list[list[float]]:
@@ -78,9 +81,12 @@ class OllamaEmbedder:
         embeddings: dict[str, list[float]] = {}
         errors: dict[str, str] = {}
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            if self._profile_vector is None:
+            if self._profile_vector is None or self._profile_text != profile:
+                self._profile_text = None
+                self._profile_vector = None
                 try:
                     self._profile_vector = (await self._embed(client, [profile]))[0]
+                    self._profile_text = profile
                 except EmbeddingError as exc:
                     message = f"profile: {exc}"
                     return EmbeddingBatchResult(
