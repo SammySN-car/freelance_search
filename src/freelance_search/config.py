@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -54,6 +55,18 @@ class Settings(BaseSettings):
         hour, minute = (int(part) for part in parts)
         if not 0 <= hour <= 23 or not 0 <= minute <= 59:
             raise ValueError("digest_time must be a valid 24-hour time")
+        return value
+
+    @field_validator("digest_timezone")
+    @classmethod
+    def validate_digest_timezone(cls, value: str) -> str:
+        # Fail at startup, not hours later when the scheduler first needs it.
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(
+                f"digest_timezone {value!r} is not a known IANA time zone"
+            ) from exc
         return value
 
     @field_validator("serpapi_queries")
