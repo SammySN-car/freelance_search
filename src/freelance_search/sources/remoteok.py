@@ -1,7 +1,7 @@
 import httpx
 
 from ..models import Listing
-from .base import source_id
+from .base import optional_text, source_id, text
 
 REMOTEOK_URL = "https://remoteok.com/api"
 
@@ -14,19 +14,20 @@ class RemoteOKSource:
         response.raise_for_status()
         listings = []
         for job in response.json():
-            if not isinstance(job, dict) or not job.get("url"):
+            url = text(job.get("url")) if isinstance(job, dict) else ""
+            if not url:
                 continue
-            job_id = job.get("id") or job["url"]
+            job_id = job.get("id") or url
             listings.append(
                 Listing(
                     listing_id=source_id(self.name, str(job_id)),
-                    title=job.get("position", "Untitled job"),
-                    company=job.get("company", "Unknown company"),
-                    url=job["url"],
+                    title=text(job.get("position"), "Untitled job"),
+                    company=text(job.get("company"), "Unknown company"),
+                    url=url,
                     source=self.name,
-                    description=job.get("description", ""),
-                    pay=job.get("salary") or None,
-                    location=job.get("location") or None,
+                    description=text(job.get("description")),
+                    pay=optional_text(job.get("salary")),
+                    location=optional_text(job.get("location")),
                 )
             )
         return listings

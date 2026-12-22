@@ -1,7 +1,7 @@
 import httpx
 
 from ..models import Listing
-from .base import source_id
+from .base import optional_text, source_id, text
 
 SERPAPI_URL = "https://serpapi.com/search.json"
 
@@ -23,23 +23,25 @@ class SerpApiSource:
             response = await client.get(SERPAPI_URL, params=params)
             response.raise_for_status()
             payload = response.json()
-            for job in payload.get("jobs_results", []):
+            for job in payload.get("jobs_results") or []:
+                if not isinstance(job, dict):
+                    continue
                 # source_link is the origin posting and stays valid;
                 # share_link is Google's session URL (htidocid) and rots in days
-                url = job.get("source_link") or job.get("share_link")
+                url = text(job.get("source_link")) or text(job.get("share_link"))
                 if not url:
                     continue
                 job_id = job.get("job_id") or url
                 listings.append(
                     Listing(
                         listing_id=source_id(self.name, str(job_id)),
-                        title=job.get("title", "Untitled job"),
-                        company=job.get("company_name", "Unknown company"),
+                        title=text(job.get("title"), "Untitled job"),
+                        company=text(job.get("company_name"), "Unknown company"),
                         url=url,
                         source=self.name,
-                        description=job.get("description", ""),
-                        pay=job.get("detected_extensions", {}).get("salary"),
-                        location=job.get("location"),
+                        description=text(job.get("description")),
+                        pay=optional_text((job.get("detected_extensions") or {}).get("salary")),
+                        location=optional_text(job.get("location")),
                     )
                 )
         return listings

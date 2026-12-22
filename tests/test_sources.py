@@ -202,3 +202,36 @@ async def test_serpapi_falls_back_to_share_link_without_source_link():
         listings = await SerpApiSource("key", ["one", "two", "three"]).fetch(client)
 
     assert "htidocid=zzz" in listings[0].url
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_sources_tolerate_null_fields():
+    respx.get(REMOTEOK_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {"legal": "notice"},
+                {"id": 1, "url": "https://r/1", "position": None, "company": None,
+                 "description": None, "salary": 0, "location": None},
+                "not a job",
+            ],
+        )
+    )
+    respx.get(SERPAPI_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={"jobs_results": [{"job_id": "s1", "source_link": "https://s/1",
+                                    "title": None, "detected_extensions": None}]},
+        )
+    )
+
+    async with httpx.AsyncClient() as client:
+        remote = await RemoteOKSource().fetch(client)
+        serp = await SerpApiSource("key", ["q"]).fetch(client)
+
+    assert [(job.title, job.company, job.description, job.pay, job.location) for job in remote] == [
+        ("Untitled job", "Unknown company", "", None, None)
+    ]
+    assert serp[0].title == "Untitled job"
+    assert serp[0].pay is None

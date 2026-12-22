@@ -2,7 +2,7 @@ import feedparser
 import httpx
 
 from ..models import Listing
-from .base import source_id
+from .base import source_id, text
 
 WWR_RSS_URL = "https://weworkremotely.com/remote-jobs.rss"
 
@@ -16,17 +16,17 @@ class WeWorkRemotelySource:
         feed = feedparser.parse(response.content)
         listings = []
         for entry in feed.entries:
-            url = entry.get("link")
+            url = text(entry.get("link"))
             if not url:
                 continue
             listings.append(
                 Listing(
                     listing_id=source_id(self.name, url),
-                    title=entry.get("title", "Untitled job"),
-                    company=entry.get("author", "Unknown company"),
+                    title=text(entry.get("title"), "Untitled job"),
+                    company=text(entry.get("author"), "Unknown company"),
                     url=url,
                     source=self.name,
-                    description=entry.get("summary", ""),
+                    description=text(entry.get("summary")),
                 )
             )
         return listings

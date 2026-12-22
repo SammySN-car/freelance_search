@@ -597,3 +597,21 @@ async def test_source_errors_include_exception_class(database):
     )
 
     assert result.source_errors["broken"] == "EmptyMessage: no detail"
+
+
+@pytest.mark.asyncio
+async def test_unexpected_source_error_does_not_abort_the_run(database):
+    good = listing("1")
+    result = await run_pipeline(
+        db=database,
+        sources=[
+            FakeSource("broken", error=AttributeError("'NoneType' has no attribute 'get'")),
+            FakeSource("good", [good]),
+        ],
+        scorer=FakeScorer({"1": ScoreResult(8, "fit")}),
+        profile="p",
+        min_score=1,
+    )
+
+    assert result.shown_listing_ids == ("1",)
+    assert result.source_errors["broken"].startswith("AttributeError")
